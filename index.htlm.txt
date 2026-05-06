@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Milk Dairy Farm App</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #f4f9f6;
+      color: #123047;
+    }
+
+    h1, h2 {
+      text-align: center;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .card {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      margin-bottom: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    input, button {
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 15px;
+    }
+
+    button {
+      background: #0284c7;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #0369a1;
+    }
+
+    .delete-btn {
+      background: #dc2626;
+      padding: 8px 12px;
+    }
+
+    .delete-btn:hover {
+      background: #b91c1c;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1000px;
+    }
+
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background: #0284c7;
+      color: white;
+    }
+
+    tfoot td {
+      font-weight: bold;
+      background: #dcfce7;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .summary-box {
+      background: #e0f2fe;
+      padding: 18px;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .summary-box span {
+      display: block;
+      font-size: 24px;
+      color: #16a34a;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 800px) {
+      .form-grid,
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Milk Dairy Farm App</h1>
+    <h2>Subah / Shaam Alag Bhav + Grand Total</h2>
+
+    <div class="card">
+      <h2>Daily Milk Entry</h2>
+      <div class="form-grid">
+        <input type="date" id="date" />
+        <input type="text" id="name" placeholder="Farmer / Customer Name" />
+        <input type="number" id="morningMilk" placeholder="Subah Milk Litre" step="0.01" />
+        <input type="number" id="morningRate" placeholder="Subah Rate ₹" step="0.01" />
+        <input type="number" id="eveningMilk" placeholder="Shaam Milk Litre" step="0.01" />
+        <input type="number" id="eveningRate" placeholder="Shaam Rate ₹" step="0.01" />
+        <button onclick="addEntry()">Add Entry</button>
+        <button onclick="clearAll()" style="background:#dc2626;">Clear All</button>
+      </div>
+    </div>
+
+    <div class="card summary-grid">
+      <div class="summary-box">
+        Total Subah Milk
+        <span id="totalMorningMilk">0 L</span>
+      </div>
+      <div class="summary-box">
+        Total Shaam Milk
+        <span id="totalEveningMilk">0 L</span>
+      </div>
+      <div class="summary-box">
+        Total Milk
+        <span id="totalMilk">0 L</span>
+      </div>
+      <div class="summary-box">
+        Grand Total
+        <span id="grandTotal">₹0</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Milk Report</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Name</th>
+              <th>Subah Milk</th>
+              <th>Subah Rate</th>
+              <th>Subah Total</th>
+              <th>Shaam Milk</th>
+              <th>Shaam Rate</th>
+              <th>Shaam Total</th>
+              <th>Final Total</th>
+              <th>Delete</th>
+            </tr>
+          </thead>
+          <tbody id="entryTable"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">Grand Total</td>
+              <td id="footerMorningMilk">0 L</td>
+              <td>-</td>
+              <td id="footerMorningTotal">₹0</td>
+              <td id="footerEveningMilk">0 L</td>
+              <td>-</td>
+              <td id="footerEveningTotal">₹0</td>
+              <td id="footerGrandTotal">₹0</td>
+              <td>-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let entries = JSON.parse(localStorage.getItem("milkEntries")) || [];
+
+    document.getElementById("date").valueAsDate = new Date();
+
+    function saveData() {
+      localStorage.setItem("milkEntries", JSON.stringify(entries));
+    }
+
+    function addEntry() {
+      const date = document.getElementById("date").value;
+      const name = document.getElementById("name").value.trim();
+      const morningMilk = Number(document.getElementById("morningMilk").value) || 0;
+      const morningRate = Number(document.getElementById("morningRate").value) || 0;
+      const eveningMilk = Number(document.getElementById("eveningMilk").value) || 0;
+      const eveningRate = Number(document.getElementById("eveningRate").value) || 0;
+
+      if (!date || !name) {
+        alert("Date aur naam bharna jaruri hai");
+        return;
+      }
+
+      if (morningMilk <= 0 && eveningMilk <= 0) {
+        alert("Subah ya shaam ka milk litre bharo");
+        return;
+      }
+
+      const morningTotal = morningMilk * morningRate;
+      const eveningTotal = eveningMilk * eveningRate;
+      const finalTotal = morningTotal + eveningTotal;
+
+      entries.push({
+        id: Date.now(),
+        date,
+        name,
+        morningMilk,
+        morningRate,
+        morningTotal,
+        eveningMilk,
+        eveningRate,
+        eveningTotal,
+        finalTotal
+      });
+
+      saveData();
+      clearForm();
+      renderTable();
+    }
+
+    function clearForm() {
+      document.getElementById("name").value = "";
+      document.getElementById("morningMilk").value = "";
+      document.getElementById("morningRate").value = "";
+      document.getElementById("eveningMilk").value = "";
+      document.getElementById("eveningRate").value = "";
+    }
+
+    function deleteEntry(id) {
+      entries = entries.filter(entry => entry.id !== id);
+      saveData();
+      renderTable();
+    }
+
+    function clearAll() {
+      const confirmDelete = confirm("Kya aap saari entries delete karna chahte ho?");
+      if (!confirmDelete) return;
+
+      entries = [];
+      saveData();
+      renderTable();
+    }
+
+    function formatMoney(amount) {
+      return "₹" + amount.toFixed(2);
+    }
+
+    function formatMilk(litre) {
+      return litre.toFixed(2) + " L";
+    }
+
+    function renderTable() {
+      const table = document.getElementById("entryTable");
+      table.innerHTML = "";
+
+      let totalMorningMilk = 0;
+      let totalEveningMilk = 0;
+      let totalMorningAmount = 0;
+      let totalEveningAmount = 0;
+      let grandTotal = 0;
+
+      entries.forEach(entry => {
+        totalMorningMilk += entry.morningMilk;
+        totalEveningMilk += entry.eveningMilk;
+        totalMorningAmount += entry.morningTotal;
+        totalEveningAmount += entry.eveningTotal;
+        grandTotal += entry.finalTotal;
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${entry.date}</td>
+          <td>${entry.name}</td>
+          <td>${formatMilk(entry.morningMilk)}</td>
+          <td>${formatMoney(entry.morningRate)}</td>
+          <td>${formatMoney(entry.morningTotal)}</td>
+          <td>${formatMilk(entry.eveningMilk)}</td>
+          <td>${formatMoney(entry.eveningRate)}</td>
+          <td>${formatMoney(entry.eveningTotal)}</td>
+          <td>${formatMoney(entry.finalTotal)}</td>
+          <td><button class="delete-btn" onclick="deleteEntry(${entry.id})">Delete</button></td>
+        `;
+        table.appendChild(row);
+      });
+
+      const totalMilk = totalMorningMilk + totalEveningMilk;
+
+      document.getElementById("totalMorningMilk").textContent = formatMilk(totalMorningMilk);
+      document.getElementById("totalEveningMilk").textContent = formatMilk(totalEveningMilk);
+      document.getElementById("totalMilk").textContent = formatMilk(totalMilk);
+      document.getElementById("grandTotal").textContent = formatMoney(grandTotal);
+
+      document.getElementById("footerMorningMilk").textContent = formatMilk(totalMorningMilk);
+      document.getElementById("footerMorningTotal").textContent = formatMoney(totalMorningAmount);
+      document.getElementById("footerEveningMilk").textContent = formatMilk(totalEveningMilk);
+      document.getElementById("footerEveningTotal").textContent = formatMoney(totalEveningAmount);
+      document.getElementById("footerGrandTotal").textContent = formatMoney(grandTotal);
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>
